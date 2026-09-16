@@ -460,17 +460,34 @@ class CDSEDownloader(GlamDownloader):
             seen_dates = set()  # Track unique dates to avoid duplicates
             
             for year_month in sorted(year_month_set):
-                # Query with year/month prefix to get actual files, not just directory markers
                 query_prefix = f"{prefix}/{year_month}/"
                 log.info(f"Listing S3 objects with prefix: {query_prefix}")
-                
+
+                # The CDSE S3 endpoint always applies directory-style
+                # delimiting: a month-level prefix returns CommonPrefixes
+                # (day folders) instead of a flat file listing, even
+                # without passing Delimiter. Enumerate day-level prefixes
+                # first, then list files within each one individually.
+                day_paginator = self.s3_client.get_paginator('list_objects_v2')
+                day_prefixes = []
+                for day_page in day_paginator.paginate(
+                    Bucket=self.s3_bucket, Prefix=query_prefix, Delimiter='/'
+                ):
+                    day_prefixes.extend(
+                        cp['Prefix'] for cp in day_page.get('CommonPrefixes', [])
+                    )
+
                 paginator = self.s3_client.get_paginator('list_objects_v2')
-                pages = paginator.paginate(Bucket=self.s3_bucket, Prefix=query_prefix)
-                
+                pages = (
+                    page
+                    for day_prefix in day_prefixes
+                    for page in paginator.paginate(Bucket=self.s3_bucket, Prefix=day_prefix)
+                )
+
                 for page in pages:
                     if 'Contents' not in page:
                         continue
-                    
+
                     for obj in page['Contents']:
                         try:
                             s3_key = obj['Key']
