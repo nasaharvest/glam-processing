@@ -606,10 +606,13 @@ class CDSEDownloader(GlamDownloader):
 class UCSBDownloader(GlamDownloader):
     def __init__(self, dataset):
         super().__init__(dataset)
-        self.index = f"https://data.chc.ucsb.edu/products/{dataset}/global_dekad/tifs/"
-        self.prelim_index = (
-            f"https://data.chc.ucsb.edu/products/{dataset}/prelim/global_dekad/tifs/"
-        )
+        # UCSB restructured their site in Oct 2026, moving each product under a
+        # versioned subdirectory (e.g. CHIRPS-2.0 -> CHIRPS/v2.0) alongside new
+        # major versions (e.g. CHIRPS/v3.0). Split "NAME-X.Y" into that layout.
+        name, _, version = dataset.partition("-")
+        base = f"https://data.chc.ucsb.edu/products/{name}/v{version}"
+        self.index = f"{base}/global_dekad/tifs/"
+        self.prelim_index = f"{base}/prelim/global_dekad/tifs/"
 
     def query_prelim_composites(self, start_date, end_date):
         r = requests.get(self.prelim_index)
