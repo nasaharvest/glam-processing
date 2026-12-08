@@ -40,6 +40,8 @@ SUPPORTED_DATASETS = [
     "VNP09GA",
     "VNP09CMG",
     "VNP21A2",
+    # VIIRS/JPSS-2 (NOAA-21) - replaces VNP09H1, retired 2026-11-02
+    "VJ209H1",
     # MERRA-2
     "M2SDNXSLV",
 ]
@@ -115,6 +117,12 @@ def get_h5_geo_info(file):
         ulc[0].replace("=", ",").replace("(", "").replace(")", "").split(",")[2]
     )
     return (ulc_lon, 0.0, ulc_lat, 0.0)
+
+
+def is_viirs(name):
+    """True for VIIRS land products from any platform: Suomi NPP (VNP*),
+    NOAA-20/JPSS-1 (VJ1*), or NOAA-21/JPSS-2 (VJ2*)."""
+    return name.startswith(("VNP", "VJ1", "VJ2"))
 
 
 def is_nrt(product):
@@ -567,7 +575,7 @@ def create_ndvi_geotiff(file, out_dir):
     profile = rasterio.open(dataset.subdatasets[0]).profile.copy()
     profile.update({"driver": "GTiff", "dtype": dtype, "nodata": ndvi_nodata})
 
-    if "VNP" in file_name:
+    if is_viirs(file_name):
         f = h5py.File(file_path, "r")
         geo_info = get_h5_geo_info(f)
         if profile["height"] == 1200:  # VIIRS VNP09A1, VNP09GA - 1km
@@ -625,7 +633,7 @@ def create_ndwi_geotiff(file, out_dir):
     profile = rasterio.open(dataset.subdatasets[0]).profile.copy()
     profile.update({"driver": "GTiff", "dtype": dtype, "nodata": ndwi_nodata})
 
-    if "VNP" in file_name:
+    if is_viirs(file_name):
         f = h5py.File(file_path, "r")
         geo_info = get_h5_geo_info(f)
         if profile["height"] == 1200:  # VIIRS VNP09A1, VNP09GA - 1km
@@ -692,7 +700,7 @@ def create_sds_geotiff(file, product, sds_name, out_dir, mask=True):
     profile = rasterio.open(dataset.subdatasets[0]).profile.copy()
     profile.update({"driver": "GTiff", "dtype": dtype, "nodata": sds_nodata})
 
-    if "VNP" in product:
+    if is_viirs(product):
         f = h5py.File(file_path, "r")
         geo_info = get_h5_geo_info(f)
         out_name = file_name.replace(".h5", f".{sds_name}.tif")
