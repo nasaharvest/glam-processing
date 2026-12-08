@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## v0.6.0 (2026-12-08)
+
+### Feature
+
+* feat: add VIIRS/NOAA-21 (VJ209H1) support
+
+Suomi NPP VIIRS science data products (VNP*) were permanently retired by
+NASA on 2026-11-02. VJ209H1 (NOAA-21/JPSS-2) is the designated primary
+replacement. Adds VJ209H1 to SUPPORTED_DATASETS and generalizes the
+VIIRS-specific HDF5 geolocation/transform correction (previously gated on
+a &#34;VNP&#34; substring check) to cover any VIIRS platform (VNP*/VJ1*/VJ2*) via
+a new is_viirs() helper.
+
+Co-Authored-By: Claude Sonnet 5 &lt;noreply@anthropic.com&gt; ([`6f69e39`](https://github.com/nasaharvest/glam-processing/commit/6f69e39381021680ab23048845767868777ea5fe))
+
 ## v0.5.2 (2026-11-30)
 
 ### Fix
